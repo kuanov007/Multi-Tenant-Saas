@@ -1,8 +1,8 @@
 spring:
   datasource:
     url: jdbc:postgresql://localhost:5432/multi_tenant_db
-    username:
-    password:
+    username: postgres
+    password: root123
     driver-class-name: org.postgresql.Driver
 
   jpa:
