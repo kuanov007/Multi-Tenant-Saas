@@ -81,4 +81,32 @@ public interface SaleRepository extends JpaRepository<Sale, Long> {
             @Param("from") Instant from,
             @Param("to") Instant to
     );
+
+    @Query("""
+    SELECT COALESCE(SUM(s.totalAmount), 0)
+    FROM Sale s
+    WHERE s.company.id = :companyId
+      AND s.deleted = false
+      AND s.createdAt >= :from
+      AND s.createdAt < :to
+""")
+    BigDecimal sumRevenue(
+            @Param("companyId") Long companyId,
+            @Param("from") Instant from,
+            @Param("to") Instant to
+    );
+
+    @Query("""
+    SELECT COALESCE(SUM(s.costPrice * s.quantity), 0)
+    FROM Sale s
+    WHERE s.company.id = :companyId
+      AND s.deleted = false
+      AND s.createdAt >= :from
+      AND s.createdAt < :to
+""")
+    BigDecimal sumCost(
+            @Param("companyId") Long companyId,
+            @Param("from") Instant from,
+            @Param("to") Instant to
+    );
 }
