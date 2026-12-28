@@ -16,7 +16,7 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
 
     @Query("""
     SELECT p FROM Product p
-    WHERE p.company.id = :companyId
+    WHERE (:companyId IS NULL OR p.company.id = :companyId)
       AND p.deleted = false
       AND (:search IS NULL OR LOWER(p.name) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
            OR LOWER(p.sku) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))

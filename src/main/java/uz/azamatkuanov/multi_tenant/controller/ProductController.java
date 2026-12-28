@@ -7,6 +7,8 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import uz.azamatkuanov.multi_tenant.model.dto.PageResponse;
 import uz.azamatkuanov.multi_tenant.model.dto.product.CreateProductRequest;
@@ -15,6 +17,7 @@ import uz.azamatkuanov.multi_tenant.model.dto.product.ProductSellerResponse;
 import uz.azamatkuanov.multi_tenant.model.dto.product.RestockProductRequest;
 import uz.azamatkuanov.multi_tenant.model.entity.Product;
 import uz.azamatkuanov.multi_tenant.model.enums.Role;
+import uz.azamatkuanov.multi_tenant.security.UserPrincipal;
 import uz.azamatkuanov.multi_tenant.service.ProductService;
 
 import java.util.List;
@@ -27,46 +30,48 @@ public class ProductController {
     private final ProductService productService;
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('OWNER', 'SUPER_ADMIN')")
     public ResponseEntity<ProductOwnerResponse> createProduct(
             @Valid @RequestBody CreateProductRequest request,
-            @RequestHeader("X-Company-Id") Long companyId
+            @AuthenticationPrincipal UserPrincipal user
     ) {
-        Product product = productService.createProduct(request, companyId);
+        Product product = productService.createProduct(request, user.getCompanyId());
         return ResponseEntity.status(HttpStatus.CREATED).body(ProductOwnerResponse.from(product));
     }
 
     @PatchMapping("/{productId}/restock")
+    @PreAuthorize("hasAnyRole('OWNER', 'SUPER_ADMIN')")
     public ResponseEntity<ProductOwnerResponse> restock(
             @PathVariable Long productId,
             @Valid @RequestBody RestockProductRequest request,
-            @RequestHeader("X-Company-Id") Long companyId
+            @AuthenticationPrincipal UserPrincipal user
     ) {
-        Product updated = productService.restock(productId, request, companyId);
+        Product updated = productService.restock(productId, request, user.getCompanyId());
         return ResponseEntity.ok(ProductOwnerResponse.from(updated));
     }
 
     @GetMapping
     public ResponseEntity<PageResponse<?>> searchProducts(
-            @RequestHeader("X-Company-Id") Long companyId,
-            @RequestHeader(value = "X-User-Role", defaultValue = "SELLER") Role role,
+            @AuthenticationPrincipal UserPrincipal user,
             @RequestParam(required = false) String search,
             @RequestParam(required = false) String category,
             @PageableDefault(size = 20) Pageable pageable
     ) {
-        Page<Product> page = productService.searchProducts(companyId, search, category, pageable);
+        Page<Product> page = productService.searchProducts(user.getCompanyId(), search, category, pageable);
 
-        if (role == Role.OWNER || role == Role.SUPER_ADMIN) {
+        if (user.getRole() == Role.OWNER || user.getRole() == Role.SUPER_ADMIN) {
             return ResponseEntity.ok(PageResponse.from(page.map(ProductOwnerResponse::from)));
         }
         return ResponseEntity.ok(PageResponse.from(page.map(ProductSellerResponse::from)));
     }
 
     @GetMapping("/low-stock")
+    @PreAuthorize("hasAnyRole('OWNER', 'SUPER_ADMIN')")
     public ResponseEntity<List<ProductOwnerResponse>> getLowStock(
-            @RequestHeader("X-Company-Id") Long companyId,
+            @AuthenticationPrincipal UserPrincipal user,
             @RequestParam(defaultValue = "5") int threshold
     ) {
-        List<ProductOwnerResponse> list = productService.getLowStockProducts(companyId, threshold)
+        List<ProductOwnerResponse> list = productService.getLowStockProducts(user.getCompanyId(), threshold)
                 .stream()
                 .map(ProductOwnerResponse::from)
                 .toList();
@@ -74,11 +79,12 @@ public class ProductController {
     }
 
     @DeleteMapping("/{productId}")
+    @PreAuthorize("hasAnyRole('OWNER', 'SUPER_ADMIN')")
     public ResponseEntity<Void> deleteProduct(
             @PathVariable Long productId,
-            @RequestHeader("X-Company-Id") Long companyId
+            @AuthenticationPrincipal UserPrincipal user
     ) {
-        productService.softDelete(productId, companyId);
+        productService.softDelete(productId, user.getCompanyId());
         return ResponseEntity.noContent().build();
     }
 }
