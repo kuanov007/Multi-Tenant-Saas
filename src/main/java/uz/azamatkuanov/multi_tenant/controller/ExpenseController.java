@@ -5,9 +5,12 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
 import uz.azamatkuanov.multi_tenant.model.dto.CreateExpenseRequest;
 import uz.azamatkuanov.multi_tenant.model.entity.Expense;
+import uz.azamatkuanov.multi_tenant.security.UserPrincipal;
 import uz.azamatkuanov.multi_tenant.service.ExpenseService;
 
 import java.time.Instant;
@@ -21,31 +24,33 @@ public class ExpenseController {
     private final ExpenseService expenseService;
 
     @PostMapping
+    @PreAuthorize("hasAnyRole('OWNER', 'SELLER')")
     public ResponseEntity<Expense> createExpense(
             @Valid @RequestBody CreateExpenseRequest request,
-            @RequestHeader("X-Company-Id") Long companyId,
-            @RequestHeader("X-User-Id") Long userId
+            @AuthenticationPrincipal UserPrincipal user
     ) {
-        Expense expense = expenseService.createExpense(request, companyId, userId);
+        Expense expense = expenseService.createExpense(request, user.getCompanyId(), user.getId());
         return ResponseEntity.status(HttpStatus.CREATED).body(expense);
     }
 
     @GetMapping
+    @PreAuthorize("hasAnyRole('OWNER', 'SUPER_ADMIN')")
     public ResponseEntity<List<Expense>> getCompanyExpenses(
-            @RequestHeader("X-Company-Id") Long companyId,
+            @AuthenticationPrincipal UserPrincipal user,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to
     ) {
-        return ResponseEntity.ok(expenseService.getCompanyExpenses(companyId, from, to));
+        return ResponseEntity.ok(expenseService.getCompanyExpenses(user.getCompanyId(), from, to));
     }
 
     @GetMapping("/user/{userId}")
+    @PreAuthorize("hasAnyRole('OWNER', 'SUPER_ADMIN') or (hasRole('SELLER') and #userId == authentication.principal.id)")
     public ResponseEntity<List<Expense>> getUserExpenses(
             @PathVariable Long userId,
-            @RequestHeader("X-Company-Id") Long companyId,
+            @AuthenticationPrincipal UserPrincipal user,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant from,
             @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE_TIME) Instant to
     ) {
-        return ResponseEntity.ok(expenseService.getUserExpenses(companyId, userId, from, to));
+        return ResponseEntity.ok(expenseService.getUserExpenses(user.getCompanyId(), userId, from, to));
     }
 }
