@@ -16,4 +16,7 @@ public interface UserRepository extends JpaRepository<User, Long> {
     List<User> findAllByCompanyIdAndRoleAndDeletedFalseOrderByCreatedAtDesc(Long companyId, Role role);
 
     boolean existsByUsername(String username);
+
+    List<User> findAllByCompanyIdAndDeletedFalse(Long companyId);
+
 }
