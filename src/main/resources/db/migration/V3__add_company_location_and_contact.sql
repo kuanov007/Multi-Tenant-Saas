@@ -1,0 +1,5 @@
+ALTER TABLE companies
+    ADD COLUMN address VARCHAR(255),
+    ADD COLUMN latitude DOUBLE PRECISION,
+    ADD COLUMN longitude DOUBLE PRECISION,
+    ADD COLUMN phone VARCHAR(20);
