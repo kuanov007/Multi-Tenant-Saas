@@ -15,18 +15,13 @@ public interface ProductRepository extends JpaRepository<Product, Long> {
     Optional<Product> findByIdAndCompanyIdAndDeletedFalse(Long id, Long companyId);
 
     @Query("""
-        SELECT p FROM Product p
-        WHERE p.company.id = :companyId
-          AND p.deleted = false
-          AND (:category IS NULL OR p.category = :category)
-          AND (
-               :search IS NULL
-               OR LOWER(p.name) LIKE LOWER(CONCAT('%', :search, '%'))
-               OR LOWER(p.sku) LIKE LOWER(CONCAT('%', :search, '%'))
-               OR LOWER(p.size) LIKE LOWER(CONCAT('%', :search, '%'))
-          )
-        ORDER BY p.createdAt DESC
-    """)
+    SELECT p FROM Product p
+    WHERE p.company.id = :companyId
+      AND p.deleted = false
+      AND (:search IS NULL OR LOWER(p.name) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%'))
+           OR LOWER(p.sku) LIKE LOWER(CONCAT('%', CAST(:search AS string), '%')))
+      AND (:category IS NULL OR LOWER(p.category) = LOWER(CAST(:category AS string)))
+""")
     Page<Product> searchProducts(
             @Param("companyId") Long companyId,
             @Param("search") String search,
