@@ -1,9 +1,12 @@
 package uz.azamatkuanov.multi_tenant.service;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import uz.azamatkuanov.multi_tenant.model.dto.CreateExpenseRequest;
+import uz.azamatkuanov.multi_tenant.model.dto.expense.ExpenseResponse;
 import uz.azamatkuanov.multi_tenant.model.entity.Expense;
 import uz.azamatkuanov.multi_tenant.model.entity.User;
 import uz.azamatkuanov.multi_tenant.model.enums.PaymentType;
@@ -49,5 +52,12 @@ public class ExpenseService {
     @Transactional(readOnly = true)
     public List<Expense> getUserExpenses(Long companyId, Long userId, Instant from, Instant to) {
         return expenseRepository.findAllByUserAndDateRange(companyId, userId, from, to);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<ExpenseResponse> getExpenses(Long companyId, Instant from, Instant to, Pageable pageable) {
+        return expenseRepository
+                .findAllByCompanyIdAndCreatedAtBetween(companyId, from, to, pageable)
+                .map(ExpenseResponse::from);
     }
 }

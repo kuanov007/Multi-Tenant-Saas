@@ -109,4 +109,6 @@ public interface SaleRepository extends JpaRepository<Sale, Long> {
             @Param("from") Instant from,
             @Param("to") Instant to
     );
+
+    Page<Sale> findAllByCompanyIdOrderByCreatedAtDesc(Long companyId, Pageable pageable);
 }
