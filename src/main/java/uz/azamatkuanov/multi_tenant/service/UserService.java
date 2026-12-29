@@ -1,9 +1,12 @@
 package uz.azamatkuanov.multi_tenant.service;
 
 import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import uz.azamatkuanov.multi_tenant.exception.BadRequestException;
 import uz.azamatkuanov.multi_tenant.model.dto.user.CreateSellerRequest;
 import uz.azamatkuanov.multi_tenant.model.dto.user.UserResponse;
 import uz.azamatkuanov.multi_tenant.model.entity.Company;
@@ -48,6 +51,25 @@ public class UserService {
         return userRepository.findAllByCompanyIdAndDeletedFalse(companyId).stream()
                 .map(UserResponse::from)
                 .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public Page<UserResponse> getAllUsers(Pageable pageable) {
+        return userRepository.findAllByDeletedFalse(pageable)
+                .map(UserResponse::from);
+    }
+
+    @Transactional
+    public UserResponse toggleUserActive(Long userId, Boolean active, Long currentUserId) {
+        if (!active && currentUserId.equals(userId)) {
+            throw new BadRequestException("O'zingizni bloklay olmaysiz");
+        }
+
+        User user = userRepository.findByIdAndDeletedFalse(userId)
+                .orElseThrow(() -> new IllegalArgumentException("Foydalanuvchi topilmadi: " + userId));
+
+        user.setActive(active);
+        return UserResponse.from(userRepository.save(user));
     }
 
     @Transactional
